@@ -1,0 +1,2366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cơm Cổng Trường Thăng Long - Game Mô Phỏng Bán Cơm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Be Vietnam Pro', sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1412;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 119, 6, 0.5);
+      border-radius: 9999px;
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { transform: scale(1.04); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    }
+    .urgent-btn {
+      animation: pulseUrgent 0.9s infinite;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-45px) scale(1.12); }
+    }
+    .floating-text {
+      animation: floatUp 1.25s ease-out forwards;
+      pointer-events: none;
+    }
+    .tray-btn {
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+    .tray-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-amber-50 text-stone-900">
+
+  <!-- TOP HUD BAR -->
+  <header id="hud-bar" class="hidden shrink-0 bg-gradient-to-r from-red-950 via-red-900 to-amber-950 text-white px-2 py-1.5 sm:px-4 sm:py-2 shadow-lg border-b-2 border-amber-400/60 z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+      <!-- Left: Day, Shift & Clock -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="bg-black/40 px-2 py-1 rounded-xl border border-amber-400/40 flex items-center gap-1.5">
+          <span class="text-amber-300 font-extrabold text-[11px] sm:text-sm" id="hud-day">Tuần 1 • Thứ 2</span>
+          <span class="text-white/30">|</span>
+          <span id="hud-shift" class="text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded-full bg-amber-400 text-stone-950">☀️ CA SÁNG</span>
+        </div>
+        <div class="bg-stone-950/80 px-2 py-1 rounded-xl border border-white/15 flex items-center gap-1">
+          <span class="text-xs sm:text-sm">⏰</span>
+          <span id="hud-clock" class="font-mono font-extrabold text-xs sm:text-base text-emerald-300 tracking-wider">06:00</span>
+          <span class="text-[10px] text-stone-400 hidden xl:inline" id="hud-shift-end">(đến 10:00)</span>
+        </div>
+      </div>
+
+      <!-- Center: Cash, Debt, Rent & Reputation -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
+        <!-- Cash -->
+        <div class="bg-black/40 px-2 py-1 rounded-xl border border-emerald-400/40 flex items-center gap-1.5" title="Tiền mặt hiện có">
+          <span class="text-xs sm:text-base">💵</span>
+          <div>
+            <div class="text-[9px] uppercase text-emerald-200 leading-none hidden md:block">Tiền mặt</div>
+            <div id="hud-money" class="font-extrabold text-xs sm:text-sm text-emerald-300">2.000.000đ</div>
+          </div>
+        </div>
+
+        <!-- Loan Debt Status + Pay Button -->
+        <button onclick="openDebtModal()" id="hud-debt-btn" class="bg-rose-950/90 hover:bg-rose-900 px-2 py-1 rounded-xl border border-rose-400/70 flex items-center gap-1.5 transition cursor-pointer shadow-sm" title="Bấm để trả nợ gốc & xem lãi ngày">
+          <span class="text-xs sm:text-base">🦈</span>
+          <div class="text-left">
+            <div class="text-[9px] uppercase text-rose-200 leading-none flex items-center gap-1">
+              <span>Nợ gốc</span>
+              <span id="hud-daily-interest" class="text-amber-300 font-bold">(Lãi: 100k/ngày)</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <span id="hud-debt" class="font-extrabold text-xs sm:text-sm text-rose-300">2.000.000đ</span>
+              <span class="text-[9px] font-black bg-amber-400 text-stone-950 px-1.5 rounded">TRẢ NỢ</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Weekly Rent -->
+        <div class="bg-black/40 px-2 py-1 rounded-xl border border-amber-400/40 flex items-center gap-1.5" title="Tiền thuê chỗ phải đóng cuối Chủ Nhật">
+          <span class="text-xs sm:text-base">🧾</span>
+          <div>
+            <div class="text-[9px] uppercase text-amber-200 leading-none hidden md:block">Thuê chỗ CN</div>
+            <div id="hud-rent" class="font-extrabold text-xs sm:text-sm text-amber-300">300.000đ</div>
+          </div>
+        </div>
+
+        <!-- Reputation -->
+        <div class="bg-black/40 px-2 py-1 rounded-xl border border-sky-300/40 hidden sm:flex items-center gap-1" title="Uy tín quán cơm">
+          <span class="text-xs sm:text-sm">⭐</span>
+          <span id="hud-rep" class="font-extrabold text-xs sm:text-sm text-sky-300">100%</span>
+        </div>
+      </div>
+
+      <!-- Right: Speed, Audio, Pause/Menu -->
+      <div class="flex items-center gap-1">
+        <button id="btn-speed" onclick="toggleSpeed()" class="px-2 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs sm:text-sm shadow transition cursor-pointer" title="Tốc độ thời gian (1x = 7 phút/ngày)">
+          ⏩ 1x
+        </button>
+        <button id="btn-sound" onclick="toggleMute()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm transition cursor-pointer" title="Bật/Tắt âm thanh">
+          🔊
+        </button>
+        <button onclick="openPauseModal()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm transition cursor-pointer" title="Tạm dừng & Quản lý">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN GAME AREA -->
+  <main id="game-container" class="hidden flex-1 flex flex-col relative overflow-hidden">
+    <!-- Top/Middle: Animated Campus Scene & Customer Queue Canvas -->
+    <div id="canvas-wrapper" class="relative flex-1 min-h-[190px] w-full overflow-hidden bg-sky-200">
+      <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+
+      <!-- Floating Notifications Layer -->
+      <div id="floating-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+      <!-- Weather / Event Banner -->
+      <div id="event-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-stone-900/85 text-white text-xs sm:text-sm font-bold shadow-lg border border-amber-400/50 flex items-center gap-2 whitespace-nowrap">
+        <span id="event-icon">📢</span>
+        <span id="event-text">Giờ cao điểm sinh viên vào lớp!</span>
+      </div>
+
+      <!-- POLICE / TRẬT TỰ ĐÔ THỊ ALERT BUTTON -->
+      <div id="police-alert-box" class="hidden absolute inset-0 bg-red-950/45 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center p-4">
+        <div class="bg-white border-4 border-red-600 rounded-3xl p-4 sm:p-5 max-w-sm w-full text-center shadow-2xl">
+          <div class="text-4xl mb-1">🚨🚓🚨</div>
+          <h3 class="text-lg sm:text-xl font-black text-red-600 uppercase">Trật Tự Đô Thị Đi Tuần!</h3>
+          <p class="text-xs sm:text-sm text-stone-700 mt-1 mb-3 font-medium">Xe trật tự phường đang tới cổng ĐH Thăng Long! Bấm dọn gánh hàng vào trong ngõ ngay!</p>
+          <div class="w-full bg-stone-200 h-3 rounded-full overflow-hidden mb-3">
+            <div id="police-timer-bar" class="bg-red-600 h-full w-full transition-all duration-75"></div>
+          </div>
+          <button onclick="dodgePolice()" class="urgent-btn w-full py-3 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 text-white font-black text-base sm:text-lg shadow-lg cursor-pointer">
+            🏃 DỌN HÀNG NÉ NGAY!
+          </button>
+        </div>
+      </div>
+
+      <!-- Customer Order Cards Overlay -->
+      <div id="customers-ui" class="absolute bottom-2 left-0 right-0 px-2 sm:px-4 flex items-end justify-center gap-2 sm:gap-4 pointer-events-none z-10">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </div>
+
+    <!-- Bottom: Food Counter, Trays & Packing Station -->
+    <section class="shrink-0 bg-gradient-to-b from-amber-100 to-amber-200/90 border-t-4 border-amber-700 px-2 py-2 sm:px-4 sm:py-3 shadow-[0_-6px_20px_rgba(0,0,0,0.18)] z-10">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-2 sm:gap-3 items-stretch">
+
+        <!-- Left 8 cols: Food Trays (Khay thức ăn) -->
+        <div class="lg:col-span-8 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1 px-1">
+            <span class="text-xs sm:text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+              <span>🍱</span> QUẦY KHAY THỨC ĂN <span class="text-[11px] font-normal text-amber-800 hidden sm:inline">(Bấm để gắp vào hộp • Hết suất bấm Nấu thêm)</span>
+            </span>
+            <span id="helper-badge" class="hidden text-[11px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+              🧑‍🍳 Phụ bếp: Tự gắp cơm trắng
+            </span>
+          </div>
+
+          <div id="food-trays-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5 sm:gap-2">
+            <!-- Food trays injected dynamically -->
+          </div>
+        </div>
+
+        <!-- Right 4 cols: Current Lunchbox & Serve Controls -->
+        <div class="lg:col-span-4 bg-white/95 rounded-2xl p-2 sm:p-3 border-2 border-amber-600/50 shadow-inner flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-amber-200 pb-1 mb-1.5">
+              <span class="text-xs sm:text-sm font-extrabold text-stone-800 flex items-center gap-1">
+                <span>🥡</span> Hộp cơm đang đóng
+              </span>
+              <span id="box-total-price" class="text-xs sm:text-sm font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg">
+                0đ
+              </span>
+            </div>
+
+            <!-- Items currently placed in the box -->
+            <div id="current-box-items" class="min-h-[44px] sm:min-h-[54px] bg-amber-50/90 rounded-xl p-1.5 border border-dashed border-amber-400 flex flex-wrap items-center gap-1.5">
+              <span class="text-xs text-stone-400 italic w-full text-center">Chưa có món nào trong hộp...</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 mt-2">
+            <button onclick="clearBox()" class="col-span-1 py-2 sm:py-2.5 px-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs sm:text-sm border border-rose-300 transition cursor-pointer flex items-center justify-center gap-1">
+              <span>🗑️</span> Bỏ làm lại
+            </button>
+            <button id="btn-serve" onclick="serveActiveCustomer()" class="col-span-2 py-2 sm:py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-white font-black text-xs sm:text-base shadow-md transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>✅</span> GIAO CHO KHÁCH
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MODALS & OVERLAY SCREENS ================= -->
+
+  <!-- 1. START / MAIN MENU MODAL -->
+  <div id="start-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-red-950 via-amber-950 to-stone-950 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="max-w-3xl w-full bg-amber-50 rounded-3xl shadow-2xl border-4 border-amber-400 overflow-hidden my-auto">
+      <!-- Banner Header with TLU Emblem Logo -->
+      <div class="bg-gradient-to-r from-blue-950 via-red-900 to-amber-800 p-4 sm:p-6 text-center text-white relative">
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-2">
+          <!-- Custom SVG Logo Đại Học Thăng Long (TLU) -->
+          <svg class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 drop-shadow-lg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="56" fill="#ffffff" stroke="#fbbf24" stroke-width="4"/>
+            <circle cx="60" cy="60" r="48" fill="#1e3a8a" stroke="#dc2626" stroke-width="3"/>
+            <circle cx="60" cy="60" r="34" fill="#ffffff"/>
+            <!-- Open Book -->
+            <path d="M38 66 Q49 60 60 66 Q71 60 82 66 L82 78 Q71 72 60 78 Q49 72 38 78 Z" fill="#1d4ed8"/>
+            <path d="M40 64 Q50 59 60 64 Q70 59 80 64 L80 74 Q70 69 60 74 Q50 69 40 74 Z" fill="#93c5fd"/>
+            <!-- Torch of Knowledge -->
+            <rect x="57" y="42" width="6" height="22" rx="2" fill="#b45309"/>
+            <path d="M60 22 C67 30, 68 38, 60 43 C52 38, 53 30, 60 22 Z" fill="#ef4444"/>
+            <path d="M60 27 C64 32, 64 37, 60 40 C56 37, 56 32, 60 27 Z" fill="#facc15"/>
+            <!-- TLU Banner -->
+            <rect x="33" y="81" width="54" height="14" rx="4" fill="#dc2626"/>
+            <text x="60" y="91" font-size="10" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="1.5">TLU • 1988</text>
+          </svg>
+          <div class="text-center sm:text-left">
+            <div class="inline-block bg-amber-300 text-red-950 font-black text-[10px] sm:text-xs px-3 py-0.5 rounded-full uppercase tracking-wider mb-1 shadow">
+              🎓 Cổng Trường Đại Học Thăng Long • Nghiêm Xuân Yêm
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight drop-shadow">
+              🍱 CƠM CỔNG TRƯỜNG THĂNG LONG
+            </h1>
+            <p class="text-amber-100 text-xs sm:text-sm mt-1">
+              Vay vốn tín dụng đen mở gánh cơm bình dân! Bán hàng trả lãi mỗi ngày, đóng thuê chỗ Chủ Nhật và <strong>trả sạch 100% nợ gốc để chiến thắng</strong>!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-3.5">
+        <!-- Continue Saved Game Banner -->
+        <div id="continue-box" class="hidden bg-emerald-100 border-2 border-emerald-500 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          <div>
+            <div class="text-xs font-bold text-emerald-800 uppercase">💾 Đã tìm thấy bản lưu tự động</div>
+            <div id="continue-info" class="text-xs sm:text-sm font-extrabold text-stone-900">Tuần 1 • Thứ 3 • Nợ gốc: 2.000.000đ</div>
+          </div>
+          <button onclick="continueSavedGame()" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow cursor-pointer">
+            ▶ Chơi Tiếp
+          </button>
+        </div>
+
+        <!-- Difficulty Selection -->
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-stone-800 mb-2 flex items-center gap-1.5">
+            <span>🦈</span> Chọn gói vay vốn nặng lãi & mức độ khởi nghiệp:
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- Easy -->
+            <div onclick="selectDifficulty('easy')" id="diff-easy" class="diff-card cursor-pointer rounded-2xl p-3 border-3 border-emerald-500 bg-emerald-50/90 shadow-md transition hover:-translate-y-0.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-emerald-800 text-base">🌱 Dễ</span>
+                <span class="text-[10px] font-bold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">Lãi 5%/ngày</span>
+              </div>
+              <ul class="text-xs text-stone-700 space-y-1 mt-1.5">
+                <li>• Vay gốc: <strong class="text-rose-700">2.000.000đ</strong></li>
+                <li>• Lãi ngày đầu: <strong>100.000đ/ngày</strong></li>
+                <li>• Thuê chỗ: <strong>300.000đ/tuần</strong></li>
+                <li>• Khách kiên nhẫn, ít trật tự</li>
+              </ul>
+            </div>
+
+            <!-- Medium -->
+            <div onclick="selectDifficulty('medium')" id="diff-medium" class="diff-card cursor-pointer rounded-2xl p-3 border-2 border-stone-300 bg-white shadow-sm transition hover:-translate-y-0.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-amber-700 text-base">🔥 Trung bình</span>
+                <span class="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">Lãi 8%/ngày</span>
+              </div>
+              <ul class="text-xs text-stone-700 space-y-1 mt-1.5">
+                <li>• Vay gốc: <strong class="text-rose-700">3.000.000đ</strong></li>
+                <li>• Lãi ngày đầu: <strong>240.000đ/ngày</strong></li>
+                <li>• Thuê chỗ: <strong>500.000đ/tuần</strong></li>
+                <li>• Đông giờ cao điểm, có mưa</li>
+              </ul>
+            </div>
+
+            <!-- Hard -->
+            <div onclick="selectDifficulty('hard')" id="diff-hard" class="diff-card cursor-pointer rounded-2xl p-3 border-2 border-stone-300 bg-white shadow-sm transition hover:-translate-y-0.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-black text-red-700 text-base">👑 Khó</span>
+                <span class="text-[10px] font-bold bg-red-200 text-red-900 px-2 py-0.5 rounded-full">Lãi 12%/ngày</span>
+              </div>
+              <ul class="text-xs text-stone-700 space-y-1 mt-1.5">
+                <li>• Vay gốc: <strong class="text-rose-700">5.000.000đ</strong></li>
+                <li>• Lãi ngày đầu: <strong>600.000đ/ngày</strong></li>
+                <li>• Thuê chỗ: <strong>800.000đ/tuần+</strong></li>
+                <li>• Khách vội, trật tự tuần liên tục</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Rules Summary -->
+        <div class="bg-rose-50 rounded-2xl p-3 text-xs text-stone-800 border border-rose-300 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>🦈 <strong>Luật Vay Nặng Lãi:</strong> Cuối mỗi ngày (19:00) chủ nợ thu lãi trên dư nợ gốc. Thiếu tiền trả lãi sẽ bị <strong>lãi mẹ đẻ lãi con</strong>; nợ vượt 200% gốc ban đầu là vỡ nợ!</div>
+          <div>🏆 <strong>Mục Tiêu Chiến Thắng:</strong> Bấm nút <strong>"TRẢ NỢ"</strong> trên thanh trên để trả bớt gốc giảm lãi. Trả sạch <strong>0đ nợ gốc</strong> để giành chiến thắng!</div>
+        </div>
+
+        <button onclick="startNewGame()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-700 via-red-600 to-amber-600 hover:from-red-600 hover:to-amber-500 text-white font-black text-base sm:text-lg shadow-xl transition cursor-pointer">
+          🚀 KÝ GIẤY VAY VỐN & MỞ QUÁN NGAY
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PAY DEBT / LOAN MANAGEMENT MODAL (Accessible anytime via HUD or Intermission) -->
+  <div id="debt-modal" class="hidden fixed inset-0 z-50 bg-stone-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border-4 border-rose-600 overflow-hidden">
+      <div class="bg-gradient-to-r from-stone-900 via-red-950 to-rose-900 p-4 sm:p-5 text-white flex items-center justify-between">
+        <div>
+          <div class="text-[11px] font-bold text-amber-300 uppercase">🦈 Tín Dụng Đen Khu Nghiêm Xuân Yêm</div>
+          <h2 class="text-lg sm:text-xl font-black">Sổ Nợ & Trả Gốc Trước Hạn</h2>
+        </div>
+        <button onclick="closeDebtModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-3.5">
+        <div class="bg-rose-50 rounded-2xl p-3.5 border border-rose-200 space-y-2 text-xs sm:text-sm">
+          <div class="flex justify-between">
+            <span class="text-stone-600">Tiền mặt hiện có:</span>
+            <span id="debt-modal-cash" class="font-black text-emerald-700">0đ</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-600">Dư nợ gốc còn lại:</span>
+            <span id="debt-modal-principal" class="font-black text-rose-700">0đ</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-600">Lãi suất ngày (<span id="debt-modal-rate">5%</span>):</span>
+            <span id="debt-modal-daily" class="font-extrabold text-amber-700">0đ / tối</span>
+          </div>
+          <div class="flex justify-between text-[11px] text-stone-500 pt-1 border-t border-rose-200">
+            <span>Trần vỡ nợ tối đa (200% gốc đầu):</span>
+            <span id="debt-modal-limit" class="font-bold text-red-600">4.000.000đ</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-stone-600 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+          💡 <strong>Mẹo:</strong> Trả bớt nợ gốc càng sớm thì tiền lãi phải nộp vào 19:00 tối mỗi ngày càng giảm mạnh!
+        </p>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="repayPrincipal(100000)" id="btn-repay-100k" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-stone-200 disabled:text-stone-400 text-stone-950 font-black text-xs sm:text-sm shadow cursor-pointer">
+            Trả gốc 100.000đ
+          </button>
+          <button onclick="repayPrincipal(500000)" id="btn-repay-500k" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-stone-200 disabled:text-stone-400 text-stone-950 font-black text-xs sm:text-sm shadow cursor-pointer">
+            Trả gốc 500.000đ
+          </button>
+          <button onclick="repayPrincipal(1000000)" id="btn-repay-1m" class="py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-400 disabled:bg-stone-200 disabled:text-stone-400 text-white font-black text-xs sm:text-sm shadow cursor-pointer">
+            Trả gốc 1.000.000đ
+          </button>
+          <button onclick="repayAllDebt()" id="btn-repay-all" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 disabled:from-stone-200 disabled:to-stone-200 disabled:text-stone-400 text-white font-black text-xs sm:text-sm shadow cursor-pointer">
+            🏆 Tất toán 100% nợ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MIDDAY BREAK & UPGRADE SHOP MODAL (10:00 -> 16:00 or End of Day) -->
+  <div id="intermission-modal" class="hidden fixed inset-0 z-40 bg-stone-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="max-w-4xl w-full bg-amber-50 rounded-3xl shadow-2xl border-4 border-amber-500 overflow-hidden my-auto max-h-[94vh] flex flex-col">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-amber-800 to-red-900 text-white p-4 sm:p-5 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div id="intermission-subtitle" class="text-xs font-bold text-amber-300 uppercase">Hết Ca Sáng (10:00) • Nghỉ Trưa & Chuẩn Bị</div>
+          <h2 id="intermission-title" class="text-xl sm:text-2xl font-black">Tổng Kết Ca Sáng & Cửa Hàng Nâng Cấp</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openDebtModal()" class="bg-rose-950/90 hover:bg-rose-900 px-3 py-1.5 rounded-2xl border border-rose-400 text-left cursor-pointer">
+            <div class="text-[10px] text-rose-200 uppercase">Dư nợ gốc (Bấm trả)</div>
+            <div id="shop-debt" class="text-sm sm:text-base font-black text-rose-300">2.000.000đ</div>
+          </button>
+          <div class="bg-black/40 px-3.5 py-1.5 rounded-2xl border border-emerald-400/40 text-right">
+            <div class="text-[10px] text-emerald-200 uppercase">Tiền mặt hiện có</div>
+            <div id="shop-money" class="text-base sm:text-xl font-black text-emerald-300">1.500.000đ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body Scrollable -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1">
+        <!-- Daily Loan Interest Collection Notice (Shown at End of Day 19:00) -->
+        <div id="daily-interest-report" class="hidden rounded-2xl p-3.5 border-2 shadow-sm">
+          <!-- Dynamically filled by JS -->
+        </div>
+
+        <!-- Shift Stats -->
+        <div id="shift-summary-box" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-white p-3 rounded-2xl border border-amber-300 shadow-sm">
+          <div class="text-center p-2 bg-emerald-50 rounded-xl">
+            <div class="text-[11px] text-stone-500 font-semibold">Doanh thu ca</div>
+            <div id="stat-revenue" class="text-sm sm:text-base font-black text-emerald-700">+0đ</div>
+          </div>
+          <div class="text-center p-2 bg-amber-50 rounded-xl">
+            <div class="text-[11px] text-stone-500 font-semibold">Suất đã bán</div>
+            <div id="stat-served" class="text-sm sm:text-base font-black text-amber-800">0 khách</div>
+          </div>
+          <div class="text-center p-2 bg-rose-50 rounded-xl">
+            <div class="text-[11px] text-stone-500 font-semibold">Khách bỏ đi</div>
+            <div id="stat-missed" class="text-sm sm:text-base font-black text-rose-700">0 khách</div>
+          </div>
+          <div class="text-center p-2 bg-sky-50 rounded-xl">
+            <div class="text-[11px] text-stone-500 font-semibold">Thuê chỗ CN</div>
+            <div id="stat-rent-info" class="text-sm sm:text-base font-black text-sky-800">300.000đ</div>
+          </div>
+        </div>
+
+        <!-- Restock All Button -->
+        <div class="bg-amber-100 border border-amber-400 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sm text-amber-950">🍚 Nhập đầy nguyên liệu tất cả khay đã mở khóa</div>
+            <div class="text-xs text-amber-800">Chuẩn bị sẵn sàng đầy ắp khay thức ăn trước khi vào ca mới.</div>
+          </div>
+          <button id="btn-restock-all" onclick="restockAllTrays()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs sm:text-sm shadow cursor-pointer">
+            Nhập đầy tất cả (0đ)
+          </button>
+        </div>
+
+        <!-- Upgrades & Unlock New Dishes -->
+        <div>
+          <h3 class="font-black text-stone-800 text-sm sm:text-base mb-2 flex items-center gap-1.5">
+            <span>🛠️</span> Nâng Cấp Quán & Mở Khóa Món Mới (Bán Lời Hơn)
+          </h3>
+          <div id="upgrades-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Action -->
+      <div class="p-3.5 sm:p-4 bg-amber-100 border-t border-amber-300 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="openDebtModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm shadow cursor-pointer">
+          🦈 Trả Bớt Nợ Gốc Ngay
+        </button>
+        <button id="btn-next-shift" onclick="proceedFromIntermission()" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-sm sm:text-base shadow-lg cursor-pointer">
+          ▶ Vào Ca Chiều Ngay (16:00)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. WEEKLY RENT PAYMENT MODAL (End of Sunday) -->
+  <div id="rent-modal" class="hidden fixed inset-0 z-50 bg-stone-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border-4 border-amber-500 overflow-hidden text-center">
+      <div class="bg-gradient-to-r from-red-800 to-amber-800 p-5 text-white">
+        <div class="text-4xl mb-1">📅🧾</div>
+        <h2 class="text-xl sm:text-2xl font-black">Tổng Kết Tuần <span id="rent-week-num">1</span></h2>
+        <p class="text-xs text-amber-200 mt-1">Đã hết Chủ Nhật! Đến hạn đóng tiền thuê chỗ cổng ĐH Thăng Long.</p>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="bg-stone-100 rounded-2xl p-3.5 space-y-2 text-sm">
+          <div class="flex justify-between">
+            <span class="text-stone-600">Tiền mặt hiện có:</span>
+            <span id="rent-current-money" class="font-extrabold text-emerald-700">0đ</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-600">Tiền thuê chỗ tuần này:</span>
+            <span id="rent-due-amount" class="font-extrabold text-red-600">-0đ</span>
+          </div>
+          <hr class="border-stone-300">
+          <div class="flex justify-between text-base">
+            <span class="font-bold text-stone-800">Còn lại sau khi đóng:</span>
+            <span id="rent-remaining-money" class="font-black text-stone-900">0đ</span>
+          </div>
+        </div>
+
+        <p id="rent-next-week-note" class="text-xs text-stone-500">
+          Đóng đủ tiền thuê để tiếp tục kinh doanh sang Tuần 2!
+        </p>
+
+        <button id="btn-pay-rent" onclick="handleRentPayment()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg cursor-pointer">
+          💸 ĐÓNG TIỀN THUÊ CHỖ & SANG TUẦN MỚI
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. PAUSE / SETTINGS MODAL -->
+  <div id="pause-modal" class="hidden fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-sm w-full bg-amber-50 rounded-3xl p-5 border-4 border-amber-500 shadow-2xl text-center space-y-3">
+      <h2 class="text-xl font-black text-stone-900">⏸️ Tạm Dừng Trò Chơi</h2>
+      <p class="text-xs text-stone-600">Tiến trình của bạn được tự động lưu sau mỗi ca bán hàng.</p>
+      <div class="space-y-2 pt-2">
+        <button onclick="closePauseModal()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm cursor-pointer">
+          ▶ Tiếp Tục Bán Hàng
+        </button>
+        <button onclick="closePauseModal(); openDebtModal();" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm cursor-pointer">
+          🦈 Quản Lý Nợ & Trả Gốc
+        </button>
+        <button onclick="saveGame(); showFloatingToast('Đã lưu tiến trình!', '#10b981'); closePauseModal();" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-sm cursor-pointer">
+          💾 Lưu Thủ Công
+        </button>
+        <button onclick="returnToMainMenu()" class="w-full py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-sm border border-rose-300 cursor-pointer">
+          🏠 Về Màn Hình Chính
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. GAME OVER MODAL -->
+  <div id="gameover-modal" class="hidden fixed inset-0 z-50 bg-stone-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-3xl border-4 border-red-600 shadow-2xl overflow-hidden text-center">
+      <div class="bg-red-700 p-5 text-white">
+        <div id="gameover-icon" class="text-4xl mb-1">😭🏚️</div>
+        <h2 id="gameover-title" class="text-2xl font-black uppercase">Phá Sản / Vỡ Nợ!</h2>
+        <p id="gameover-reason" class="text-xs text-red-100 mt-1.5">Bạn không đủ tiền đóng phí thuê vỉa hè cổng ĐH Thăng Long.</p>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="bg-amber-50 rounded-2xl p-3.5 border border-amber-200 text-sm space-y-1.5">
+          <div class="flex justify-between"><span>Trụ vững đến:</span><strong id="go-days">Tuần 1 - Chủ Nhật</strong></div>
+          <div class="flex justify-between"><span>Dư nợ gốc còn lại:</span><strong id="go-debt" class="text-rose-700">0đ</strong></div>
+          <div class="flex justify-between"><span>Tổng khách đã phục vụ:</span><strong id="go-customers">0 khách</strong></div>
+          <div class="flex justify-between"><span>Tổng doanh thu tích lũy:</span><strong id="go-revenue" class="text-emerald-700">0đ</strong></div>
+        </div>
+        <button onclick="resetAndToMenu()" class="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base shadow-lg cursor-pointer">
+          🔄 Chơi Lại Từ Đầu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. VICTORY MODAL (100% DEBT REPAID!) -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-stone-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="max-w-lg w-full bg-gradient-to-b from-amber-50 to-white rounded-3xl border-4 border-amber-400 shadow-2xl overflow-hidden text-center my-auto">
+      <div class="bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 p-5 sm:p-6 text-white relative">
+        <div class="text-4xl sm:text-5xl mb-1">🏆🎉🍱</div>
+        <div class="inline-block bg-amber-300 text-stone-950 font-black text-[11px] px-3 py-0.5 rounded-full uppercase mb-1">
+          Sạch Nợ 100% • Tự Do Tài Chính
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black uppercase tracking-tight">CHIẾN THẮNG HUYỀN THOẠI!</h2>
+        <p class="text-xs sm:text-sm text-emerald-100 mt-1">
+          Bạn đã trả sạch toàn bộ nợ nặng lãi cho Anh Bảy Tín Dụng và chính thức làm chủ thương hiệu <strong>Cơm Cổng Trường ĐH Thăng Long</strong>!
+        </p>
+      </div>
+
+      <div class="p-5 space-y-3.5">
+        <div class="bg-amber-100/80 border-2 border-amber-400 rounded-2xl p-3">
+          <div class="text-xs font-bold text-amber-900 uppercase">Danh hiệu đạt được</div>
+          <div id="vic-rank" class="text-lg sm:text-xl font-black text-red-700">👑 Vua Cơm Bình Dân Cổng TLU</div>
+        </div>
+
+        <div class="bg-stone-50 rounded-2xl p-3.5 border border-stone-200 text-xs sm:text-sm space-y-1.5">
+          <div class="flex justify-between"><span>Thời gian trả hết nợ:</span><strong id="vic-days" class="text-stone-900">Tuần 1 • Thứ 5</strong></div>
+          <div class="flex justify-between"><span>Tổng nợ gốc đã tất toán:</span><strong id="vic-principal" class="text-emerald-700">2.000.000đ</strong></div>
+          <div class="flex justify-between"><span>Tổng tiền lãi đã nộp:</span><strong id="vic-interest" class="text-rose-600">350.000đ</strong></div>
+          <div class="flex justify-between"><span>Tổng suất cơm đã bán:</span><strong id="vic-served" class="text-amber-700">85 suất</strong></div>
+          <div class="flex justify-between"><span>Tiền mặt dư sau trả nợ:</span><strong id="vic-cash" class="text-emerald-700">420.000đ</strong></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button onclick="continueEndlessMode()" class="py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg cursor-pointer">
+            ♾️ Chơi Tiếp Chế Độ Vô Tận
+          </button>
+          <button onclick="resetAndToMenu()" class="py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer">
+            🔄 Chơi Mới (Thử Mức Khó Hơn)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * CƠM CỔNG TRƯỜNG THĂNG LONG - GAME LOGIC & 2D CANVAS RENDERER
+     * ============================================================================
+     */
+
+    // --- 1. WEB AUDIO API SOUND SYNTHESIZER ---
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playTone(freq, type, duration, vol = 0.12, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      pickFood() {
+        this.playTone(520, 'sine', 0.09, 0.12);
+        this.playTone(680, 'triangle', 0.08, 0.08, 0.04);
+      }
+      serveSuccess() {
+        this.playTone(587.33, 'sine', 0.12, 0.14, 0);
+        this.playTone(783.99, 'sine', 0.14, 0.14, 0.08);
+        this.playTone(1046.5, 'triangle', 0.22, 0.16, 0.16);
+      }
+      serveWrong() {
+        this.playTone(220, 'sawtooth', 0.18, 0.12, 0);
+        this.playTone(175, 'sawtooth', 0.22, 0.12, 0.12);
+      }
+      cookStart() {
+        this.playTone(330, 'triangle', 0.15, 0.1);
+      }
+      cookDone() {
+        this.playTone(880, 'sine', 0.18, 0.12);
+      }
+      policeSiren() {
+        this.playTone(740, 'square', 0.22, 0.08, 0);
+        this.playTone(580, 'square', 0.22, 0.08, 0.22);
+        this.playTone(740, 'square', 0.22, 0.08, 0.44);
+      }
+      upgrade() {
+        this.playTone(440, 'sine', 0.1, 0.12, 0);
+        this.playTone(554, 'sine', 0.1, 0.12, 0.08);
+        this.playTone(659, 'sine', 0.1, 0.12, 0.16);
+        this.playTone(880, 'sine', 0.25, 0.14, 0.24);
+      }
+      victoryFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.22, 0.16, idx * 0.13);
+        });
+      }
+    }
+    const sfx = new SoundFX();
+
+    // --- 2. GAME DATA & CONFIGURATIONS ---
+    const DAYS_OF_WEEK = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+
+    const DIFFICULTIES = {
+      easy: {
+        name: 'Dễ (Vay 2tr • Lãi 5%/ngày)',
+        loanPrincipal: 2000000,
+        dailyInterestRate: 0.05,
+        weeklyRent: 300000,
+        rentGrowth: 0,
+        patienceBase: 48,
+        spawnInterval: 11,
+        policeChance: 0.18,
+        maxQueue: 3
+      },
+      medium: {
+        name: 'Trung bình (Vay 3tr • Lãi 8%/ngày)',
+        loanPrincipal: 3000000,
+        dailyInterestRate: 0.08,
+        weeklyRent: 500000,
+        rentGrowth: 50000,
+        patienceBase: 36,
+        spawnInterval: 8.5,
+        policeChance: 0.35,
+        maxQueue: 4
+      },
+      hard: {
+        name: 'Khó (Vay 5tr • Lãi 12%/ngày)',
+        loanPrincipal: 5000000,
+        dailyInterestRate: 0.12,
+        weeklyRent: 800000,
+        rentGrowth: 100000,
+        patienceBase: 27,
+        spawnInterval: 6.5,
+        policeChance: 0.55,
+        maxQueue: 4
+      }
+    };
+
+    const FOOD_ITEMS = [
+      { id: 'com', name: 'Cơm trắng', emoji: '🍚', price: 5000, restockCost: 20000, maxStock: 15, cookTime: 3.0, unlocked: true, required: true, color: '#f8fafc' },
+      { id: 'suon', name: 'Sườn chua ngọt', emoji: '🍖', price: 15000, restockCost: 75000, maxStock: 10, cookTime: 4.5, unlocked: true, color: '#fecaca' },
+      { id: 'ga', name: 'Gà rang gừng', emoji: '🍗', price: 15000, restockCost: 70000, maxStock: 10, cookTime: 4.5, unlocked: true, color: '#fed7aa' },
+      { id: 'trung', name: 'Trứng rán', emoji: '🍳', price: 8000, restockCost: 30000, maxStock: 12, cookTime: 3.0, unlocked: true, color: '#fef08a' },
+      { id: 'rau', name: 'Rau muống xào', emoji: '🥬', price: 5000, restockCost: 18000, maxStock: 14, cookTime: 2.5, unlocked: true, color: '#bbf7d0' },
+      { id: 'canh', name: 'Canh chua', emoji: '🍲', price: 5000, restockCost: 18000, maxStock: 14, cookTime: 2.5, unlocked: true, color: '#bae6fd' },
+      { id: 'trada', name: 'Trà đá', emoji: '🧊', price: 3000, restockCost: 8000, maxStock: 20, cookTime: 1.5, unlocked: true, color: '#a7f3d0' },
+      { id: 'thitkho', name: 'Thịt kho tàu', emoji: '🥩', price: 18000, restockCost: 85000, maxStock: 10, cookTime: 4.5, unlocked: false, color: '#fca5a5' },
+      { id: 'cakho', name: 'Cá kho tộ', emoji: '🐟', price: 20000, restockCost: 95000, maxStock: 9, cookTime: 5.0, unlocked: false, color: '#fdba74' },
+      { id: 'nem', name: 'Nem rán HN', emoji: '🌯', price: 16000, restockCost: 72000, maxStock: 10, cookTime: 4.0, unlocked: false, color: '#fde047' }
+    ];
+
+    const UPGRADES_CATALOG = [
+      { id: 'unlock_thitkho', title: 'Mở món: Thịt Kho Tàu', desc: 'Bán 18.000đ/suất, lời cao, sinh viên cực thích.', cost: 250000, type: 'dish', dishId: 'thitkho' },
+      { id: 'unlock_nem', title: 'Mở món: Nem Rán Hà Nội', desc: 'Bán 16.000đ/suất, món ruột giờ tan tầm.', cost: 220000, type: 'dish', dishId: 'nem' },
+      { id: 'unlock_cakho', title: 'Mở món: Cá Kho Tộ', desc: 'Bán 20.000đ/suất, giảng viên rất hay gọi.', cost: 320000, type: 'dish', dishId: 'cakho' },
+      { id: 'fast_cooker', title: 'Bếp Ga Công Nghiệp & Nồi Lớn', desc: 'Giảm 40% thời gian nấu thêm món & tăng +4 suất mỗi khay.', cost: 350000, type: 'perk' },
+      { id: 'umbrella', title: 'Ô Dù Cỡ Lớn Che Mưa Nắng', desc: 'Trời mưa không bị giảm khách & tăng +15% kiên nhẫn.', cost: 280000, type: 'perk' },
+      { id: 'student_helper', title: 'Thuê Sinh Viên Phụ Bán', desc: 'Tự động cho sẵn Cơm trắng vào hộp khi đón khách mới!', cost: 450000, type: 'perk' }
+    ];
+
+    const CUSTOMER_TYPES = [
+      { id: 'sv_voi', title: 'SV đi học muộn', shirt: '#dc2626', hair: '#1c1917', patienceMult: 0.78, tipMult: 1.0, minDishes: 1, maxDishes: 2, drinkChance: 0.3 },
+      { id: 'sv_nu', title: 'Nữ sinh TLU', shirt: '#f472b6', hair: '#292524', patienceMult: 1.05, tipMult: 1.1, minDishes: 1, maxDishes: 2, drinkChance: 0.6 },
+      { id: 'sv_khoe', title: 'SV ăn khỏe', shirt: '#2563eb', hair: '#09090b', patienceMult: 1.0, tipMult: 1.15, minDishes: 2, maxDishes: 3, drinkChance: 0.7 },
+      { id: 'giang_vien', title: 'Giảng viên', shirt: '#475569', hair: '#334155', patienceMult: 0.85, tipMult: 1.35, minDishes: 2, maxDishes: 3, drinkChance: 0.5 },
+      { id: 'khach_quen', title: 'Khách quen', shirt: '#16a34a', hair: '#1e1b4b', patienceMult: 1.25, tipMult: 1.25, minDishes: 1, maxDishes: 3, drinkChance: 0.65 }
+    ];
+
+    // Random life quotes from pedestrians passing Thang Long University on Nghiem Xuan Yem St.
+    const PASSER_QUOTES = [
+      'Sáng nay suýt muộn tiết 1 ở nhà A!',
+      'Đường Nghiêm Xuân Yêm giờ cao điểm đông thật sự...',
+      'Cơm sườn cổng trường Thăng Long đỉnh nhất khu này!',
+      'Kỳ này qua môn Giải tích là đi ăn mừng luôn!',
+      'Nay nắng đẹp, check-in thư viện TLU thôi~',
+      'Hết tiền rồi, làm suất cơm trứng rau cầm hơi cuối tháng...',
+      'Mới đóng học phí xong, ví mỏng như tờ giấy!',
+      'Chiều nay 4h tan ca học lại ra làm hộp gà rang!',
+      'Trà đá cổng trường mát lạnh giải nhiệt!',
+      'Deadline đồ án dí sát nút rồi cứu tôi với!',
+      'Mưa gió thế này có hộp cơm nóng thì hết sảy.'
+    ];
+
+    const LOAN_SHARK_QUOTES = [
+      'Tối nay 19h anh ghé thu lãi nhé chủ quán!',
+      'Lo bán đắt hàng đi, lãi ngày không đợi ai đâu!',
+      'Có tiền cứ trả bớt gốc cho nhẹ lãi em ơi!',
+      'Khu Nghiêm Xuân Yêm này uy tín là vàng đấy!'
+    ];
+
+    // --- 3. GAME STATE ---
+    let selectedDiffKey = 'easy';
+    let gameState = null;
+    let lastTimestamp = 0;
+    let animFrameId = null;
+
+    // Background ambient entities & fireworks
+    let ambientPassers = [];
+    let vehicles = [];
+    let rainDrops = [];
+    let fireworks = [];
+
+    function createInitialState(diffKey) {
+      const diff = DIFFICULTIES[diffKey];
+      const stocks = {};
+      const cooking = {};
+      const unlockedDishes = {};
+      FOOD_ITEMS.forEach(item => {
+        unlockedDishes[item.id] = item.unlocked;
+        stocks[item.id] = item.unlocked ? item.maxStock : 0;
+        cooking[item.id] = 0;
+      });
+
+      return {
+        difficulty: diffKey,
+        week: 1,
+        dayIndex: 0,
+        shift: 'morning',
+        gameMinutes: 360,
+        speed: 1,
+        paused: false,
+        // Loan shark capital & debt system
+        money: diff.loanPrincipal,
+        initialLoan: diff.loanPrincipal,
+        debtPrincipal: diff.loanPrincipal,
+        dailyInterestRate: diff.dailyInterestRate,
+        totalInterestPaid: 0,
+        debtFreeAchieved: false,
+        endlessMode: false,
+        // Weekly rent & reputation
+        weeklyRent: diff.weeklyRent,
+        reputation: 100,
+        stocks,
+        cooking,
+        unlockedDishes,
+        upgrades: {
+          fast_cooker: false,
+          umbrella: false,
+          student_helper: false
+        },
+        currentBox: [],
+        customers: [],
+        activeCustomerId: null,
+        spawnTimer: 2.0,
+        weather: 'sunny',
+        rushHour: false,
+        policeEvent: {
+          active: false,
+          timer: 0,
+          maxTime: 5.5,
+          cooldown: 45
+        },
+        shiftStats: { revenue: 0, served: 0, missed: 0 },
+        totalStats: { totalRevenue: 0, totalServed: 0, daysPlayed: 1 }
+      };
+    }
+
+    // --- 4. SAVE / LOAD SYSTEM ---
+    const SAVE_KEY = 'com_cong_truong_tlu_save_v2';
+
+    function saveGame() {
+      if (!gameState) return;
+      try {
+        const copy = JSON.parse(JSON.stringify(gameState));
+        copy.policeEvent.active = false;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
+      } catch (e) {
+        console.warn('Save failed:', e);
+      }
+    }
+
+    function checkSavedGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function initStartScreen() {
+      const saved = checkSavedGame();
+      const box = document.getElementById('continue-box');
+      if (saved && saved.money >= 0) {
+        box.classList.remove('hidden');
+        const shiftLabel = saved.shift === 'morning' ? 'Ca Sáng' : 'Ca Chiều';
+        const debtLabel = saved.debtPrincipal > 0 ? `Nợ gốc: ${formatVND(saved.debtPrincipal)}` : 'Đã sạch nợ!';
+        document.getElementById('continue-info').textContent =
+          `Tuần ${saved.week} • ${DAYS_OF_WEEK[saved.dayIndex]} (${shiftLabel}) • ${debtLabel}`;
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function selectDifficulty(key) {
+      selectedDiffKey = key;
+      ['easy', 'medium', 'hard'].forEach(k => {
+        const el = document.getElementById(`diff-${k}`);
+        if (k === key) {
+          el.classList.remove('border-stone-300', 'bg-white');
+          el.classList.add('border-emerald-500', 'bg-emerald-50/90', 'ring-2', 'ring-emerald-400');
+        } else {
+          el.classList.add('border-stone-300', 'bg-white');
+          el.classList.remove('border-emerald-500', 'bg-emerald-50/90', 'ring-2', 'ring-emerald-400');
+        }
+      });
+    }
+
+    function startNewGame() {
+      sfx.init();
+      sfx.upgrade();
+      gameState = createInitialState(selectedDiffKey);
+      saveGame();
+      enterGameScreen();
+      showFloatingToast(`🦈 Đã nhận vốn vay ${formatVND(gameState.initialLoan)} (Lãi ${(gameState.dailyInterestRate * 100).toFixed(0)}%/ngày)`, '#fbbf24');
+    }
+
+    function continueSavedGame() {
+      const saved = checkSavedGame();
+      if (!saved) return;
+      sfx.init();
+      gameState = saved;
+      gameState.paused = false;
+      enterGameScreen();
+    }
+
+    function enterGameScreen() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('hud-bar').classList.remove('hidden');
+      document.getElementById('game-container').classList.remove('hidden');
+      resizeCanvas();
+      initAmbientEntities();
+      renderFoodTrays();
+      renderCurrentBox();
+      renderCustomersUI();
+      updateHUD();
+
+      if (!animFrameId) {
+        lastTimestamp = performance.now();
+        animFrameId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    // --- 5. FORMATTING & HELPERS ---
+    function formatVND(amount) {
+      return Math.round(amount).toLocaleString('vi-VN') + 'đ';
+    }
+
+    function formatShortVND(amount) {
+      if (amount >= 1000000) return (amount / 1000000).toFixed(1).replace('.0', '') + 'tr';
+      if (amount >= 1000) return Math.round(amount / 1000) + 'k';
+      return amount + 'đ';
+    }
+
+    function formatClock(totalMinutes) {
+      const hrs = Math.floor(totalMinutes / 60);
+      const mins = Math.floor(totalMinutes % 60);
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+    }
+
+    function getDailyInterestAmount() {
+      if (!gameState || gameState.debtPrincipal <= 0) return 0;
+      return Math.round(gameState.debtPrincipal * gameState.dailyInterestRate);
+    }
+
+    function getMaxStock(item) {
+      return item.maxStock + (gameState.upgrades.fast_cooker ? 4 : 0);
+    }
+
+    function getCookTime(item) {
+      return item.cookTime * (gameState.upgrades.fast_cooker ? 0.6 : 1.0);
+    }
+
+    function showFloatingToast(text, color = '#10b981') {
+      const layer = document.getElementById('floating-layer');
+      if (!layer) return;
+      const el = document.createElement('div');
+      el.className = 'floating-text absolute left-1/2 top-1/3 -translate-x-1/2 font-black text-xs sm:text-base px-3.5 py-1.5 rounded-full bg-stone-950/90 shadow-lg border border-white/20 whitespace-nowrap z-30';
+      el.style.color = color;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1300);
+    }
+
+    // --- 6. HUD & DEBT MANAGEMENT ---
+    function updateHUD() {
+      if (!gameState) return;
+      document.getElementById('hud-day').textContent = `Tuần ${gameState.week} • ${DAYS_OF_WEEK[gameState.dayIndex]}`;
+
+      const shiftEl = document.getElementById('hud-shift');
+      const endEl = document.getElementById('hud-shift-end');
+      if (gameState.shift === 'morning') {
+        shiftEl.textContent = '☀️ CA SÁNG';
+        shiftEl.className = 'text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded-full bg-amber-400 text-stone-950';
+        endEl.textContent = '(đến 10:00)';
+      } else {
+        shiftEl.textContent = '🌇 CA CHIỀU';
+        shiftEl.className = 'text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded-full bg-orange-500 text-white';
+        endEl.textContent = '(đến 19:00)';
+      }
+
+      document.getElementById('hud-clock').textContent = formatClock(gameState.gameMinutes);
+      document.getElementById('hud-money').textContent = formatVND(gameState.money);
+      document.getElementById('hud-rent').textContent = formatVND(gameState.weeklyRent);
+      document.getElementById('hud-rep').textContent = `${Math.round(gameState.reputation)}%`;
+
+      // Update Debt HUD
+      const dailyInt = getDailyInterestAmount();
+      const debtEl = document.getElementById('hud-debt');
+      const intEl = document.getElementById('hud-daily-interest');
+      const debtBtn = document.getElementById('hud-debt-btn');
+
+      if (gameState.debtPrincipal > 0) {
+        debtEl.textContent = formatVND(gameState.debtPrincipal);
+        intEl.textContent = `(Lãi: ${formatShortVND(dailyInt)}/tối)`;
+        debtBtn.className = 'bg-rose-950/90 hover:bg-rose-900 px-2 py-1 rounded-xl border border-rose-400/70 flex items-center gap-1.5 transition cursor-pointer shadow-sm';
+      } else {
+        debtEl.textContent = '0đ (SẠCH NỢ)';
+        intEl.textContent = '(Tự do)';
+        debtBtn.className = 'bg-emerald-950/90 hover:bg-emerald-900 px-2 py-1 rounded-xl border border-emerald-400/70 flex items-center gap-1.5 transition cursor-pointer shadow-sm';
+      }
+
+      document.getElementById('btn-speed').textContent = `⏩ ${gameState.speed}x`;
+      document.getElementById('btn-sound').textContent = sfx.muted ? '🔇' : '🔊';
+
+      const helperBadge = document.getElementById('helper-badge');
+      if (gameState.upgrades.student_helper) helperBadge.classList.remove('hidden');
+      else helperBadge.classList.add('hidden');
+    }
+
+    function openDebtModal() {
+      if (!gameState) return;
+      renderDebtModal();
+      document.getElementById('debt-modal').classList.remove('hidden');
+    }
+
+    function closeDebtModal() {
+      document.getElementById('debt-modal').classList.add('hidden');
+    }
+
+    function renderDebtModal() {
+      if (!gameState) return;
+      document.getElementById('debt-modal-cash').textContent = formatVND(gameState.money);
+      document.getElementById('debt-modal-principal').textContent = formatVND(gameState.debtPrincipal);
+      document.getElementById('debt-modal-rate').textContent = `${(gameState.dailyInterestRate * 100).toFixed(0)}%`;
+      document.getElementById('debt-modal-daily').textContent = `${formatVND(getDailyInterestAmount())} / tối`;
+      document.getElementById('debt-modal-limit').textContent = formatVND(gameState.initialLoan * 2);
+
+      const p = gameState.debtPrincipal;
+      const m = gameState.money;
+
+      document.getElementById('btn-repay-100k').disabled = (p <= 0 || m < Math.min(100000, p));
+      document.getElementById('btn-repay-500k').disabled = (p <= 0 || m < Math.min(500000, p));
+      document.getElementById('btn-repay-1m').disabled = (p <= 0 || m < Math.min(1000000, p));
+      document.getElementById('btn-repay-all').disabled = (p <= 0 || m < p);
+      document.getElementById('btn-repay-all').textContent = p > 0
+        ? `🏆 Tất toán (${formatShortVND(p)})`
+        : '✅ Đã sạch nợ gốc!';
+    }
+
+    function repayPrincipal(amount) {
+      if (!gameState || gameState.debtPrincipal <= 0) return;
+      const payAmt = Math.min(amount, gameState.debtPrincipal);
+      if (gameState.money < payAmt) {
+        sfx.serveWrong();
+        showFloatingToast('Không đủ tiền mặt để trả nợ!', '#ef4444');
+        return;
+      }
+
+      gameState.money -= payAmt;
+      gameState.debtPrincipal -= payAmt;
+      sfx.upgrade();
+      updateHUD();
+      renderDebtModal();
+
+      // Update shop header if open
+      const shopMoney = document.getElementById('shop-money');
+      const shopDebt = document.getElementById('shop-debt');
+      if (shopMoney) shopMoney.textContent = formatVND(gameState.money);
+      if (shopDebt) shopDebt.textContent = formatVND(gameState.debtPrincipal);
+      if (!document.getElementById('intermission-modal').classList.contains('hidden')) {
+        renderShopItems();
+      }
+
+      saveGame();
+      showFloatingToast(`💸 Đã trả nợ gốc -${formatVND(payAmt)}!`, '#34d399');
+
+      // Check Victory Condition: 100% Debt Repaid!
+      if (gameState.debtPrincipal <= 0 && !gameState.debtFreeAchieved) {
+        gameState.debtPrincipal = 0;
+        gameState.debtFreeAchieved = true;
+        closeDebtModal();
+        triggerVictoryScreen();
+      }
+    }
+
+    function repayAllDebt() {
+      if (!gameState || gameState.debtPrincipal <= 0) return;
+      repayPrincipal(gameState.debtPrincipal);
+    }
+
+    function toggleSpeed() {
+      if (!gameState) return;
+      gameState.speed = gameState.speed === 1 ? 2 : 1;
+      updateHUD();
+      showFloatingToast(`Tốc độ thời gian: ${gameState.speed}x`, '#fbbf24');
+    }
+
+    function toggleMute() {
+      sfx.muted = !sfx.muted;
+      updateHUD();
+    }
+
+    function openPauseModal() {
+      if (!gameState) return;
+      gameState.paused = true;
+      document.getElementById('pause-modal').classList.remove('hidden');
+    }
+
+    function closePauseModal() {
+      if (!gameState) return;
+      gameState.paused = false;
+      lastTimestamp = performance.now();
+      document.getElementById('pause-modal').classList.add('hidden');
+    }
+
+    function returnToMainMenu() {
+      saveGame();
+      gameState.paused = true;
+      document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('hud-bar').classList.add('hidden');
+      document.getElementById('game-container').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      initStartScreen();
+    }
+
+    // --- 7. FOOD TRAYS & COOKING MECHANICS ---
+    function renderFoodTrays() {
+      const grid = document.getElementById('food-trays-grid');
+      if (!grid || !gameState) return;
+
+      const unlockedItems = FOOD_ITEMS.filter(i => gameState.unlockedDishes[i.id]);
+      grid.innerHTML = unlockedItems.map(item => {
+        const stock = gameState.stocks[item.id];
+        const maxS = getMaxStock(item);
+        const cookLeft = gameState.cooking[item.id];
+        const isCooking = cookLeft > 0;
+        const isEmpty = stock <= 0;
+
+        if (isCooking) {
+          return `
+            <div class="rounded-2xl p-1.5 sm:p-2 bg-amber-900/90 text-white border-2 border-amber-400 flex flex-col items-center justify-center text-center min-h-[74px] sm:min-h-[84px]">
+              <div class="text-lg sm:text-xl animate-bounce">🍳</div>
+              <div class="text-[10px] sm:text-xs font-bold leading-tight">${item.name}</div>
+              <div class="text-[10px] text-amber-300 font-mono mt-0.5">Đang nấu ${cookLeft.toFixed(1)}s</div>
+            </div>
+          `;
+        }
+
+        if (isEmpty) {
+          return `
+            <button onclick="cookFood('${item.id}')" class="tray-btn cursor-pointer rounded-2xl p-1.5 sm:p-2 bg-rose-600 hover:bg-rose-500 text-white border-2 border-rose-300 shadow flex flex-col items-center justify-center text-center min-h-[74px] sm:min-h-[84px]">
+              <div class="text-base sm:text-lg">${item.emoji} HẾT!</div>
+              <div class="text-[10px] sm:text-xs font-extrabold leading-tight">Nấu thêm</div>
+              <div class="text-[10px] bg-black/30 px-1.5 py-0.5 rounded mt-0.5 font-bold">-${formatVND(item.restockCost)}</div>
+            </button>
+          `;
+        }
+
+        const lowStock = stock <= 3;
+        return `
+          <button onclick="pickFood('${item.id}')" style="background-color: ${item.color}" class="tray-btn cursor-pointer rounded-2xl p-1.5 sm:p-2 border-2 ${lowStock ? 'border-red-500' : 'border-amber-700/40'} shadow-sm hover:shadow-md flex flex-col items-center justify-between text-center min-h-[74px] sm:min-h-[84px] relative">
+            <span class="absolute top-1 right-1.5 text-[10px] font-black px-1.5 rounded-full ${lowStock ? 'bg-red-600 text-white' : 'bg-stone-900/75 text-white'}">
+              ${stock}/${maxS}
+            </span>
+            <div class="text-xl sm:text-2xl mt-1">${item.emoji}</div>
+            <div class="text-[11px] sm:text-xs font-extrabold text-stone-900 leading-tight line-clamp-1">${item.name}</div>
+            <div class="text-[10px] font-bold text-stone-700">${formatVND(item.price)}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function pickFood(itemId) {
+      if (!gameState || gameState.paused) return;
+      if (gameState.policeEvent.active) {
+        showFloatingToast('Đang né trật tự đô thị!', '#ef4444');
+        return;
+      }
+      const stock = gameState.stocks[itemId];
+      if (stock <= 0) return;
+      if (gameState.currentBox.length >= 6) {
+        showFloatingToast('Hộp cơm đã đầy (tối đa 6 món)!', '#f59e0b');
+        return;
+      }
+      if (gameState.currentBox.includes(itemId)) {
+        showFloatingToast('Món này đã có trong hộp rồi!', '#f59e0b');
+        return;
+      }
+
+      gameState.stocks[itemId]--;
+      gameState.currentBox.push(itemId);
+      sfx.pickFood();
+      renderFoodTrays();
+      renderCurrentBox();
+    }
+
+    function cookFood(itemId) {
+      if (!gameState || gameState.paused) return;
+      const item = FOOD_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      if (gameState.cooking[itemId] > 0) return;
+
+      if (gameState.money < item.restockCost) {
+        sfx.serveWrong();
+        showFloatingToast('Không đủ tiền nhập nguyên liệu!', '#ef4444');
+        return;
+      }
+
+      gameState.money -= item.restockCost;
+      gameState.cooking[itemId] = getCookTime(item);
+      sfx.cookStart();
+      updateHUD();
+      renderFoodTrays();
+      showFloatingToast(`Đang nấu ${item.name} (-${formatVND(item.restockCost)})`, '#fbbf24');
+    }
+
+    function clearBox() {
+      if (!gameState) return;
+      if (gameState.currentBox.length === 0) return;
+      gameState.currentBox.forEach(id => {
+        const item = FOOD_ITEMS.find(i => i.id === id);
+        if (item && gameState.stocks[id] < getMaxStock(item)) {
+          gameState.stocks[id]++;
+        }
+      });
+      gameState.currentBox = [];
+      sfx.pickFood();
+      renderFoodTrays();
+      renderCurrentBox();
+    }
+
+    function renderCurrentBox() {
+      const container = document.getElementById('current-box-items');
+      const priceEl = document.getElementById('box-total-price');
+      if (!container || !gameState) return;
+
+      if (gameState.currentBox.length === 0) {
+        container.innerHTML = `<span class="text-xs text-stone-400 italic w-full text-center">Chưa có món nào trong hộp...</span>`;
+        priceEl.textContent = '0đ';
+        return;
+      }
+
+      let total = 0;
+      container.innerHTML = gameState.currentBox.map(id => {
+        const item = FOOD_ITEMS.find(i => i.id === id);
+        total += item.price;
+        return `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-amber-400 text-xs font-bold text-stone-800 shadow-xs">
+            <span>${item.emoji}</span>
+            <span>${item.name}</span>
+          </span>
+        `;
+      }).join('');
+
+      priceEl.textContent = formatVND(total);
+    }
+
+    // --- 8. CUSTOMER GENERATION & ORDER SERVING ---
+    let nextCustomerUid = 1;
+
+    function spawnCustomer() {
+      const diff = DIFFICULTIES[gameState.difficulty];
+      if (gameState.customers.length >= diff.maxQueue) return;
+
+      const archetype = CUSTOMER_TYPES[Math.floor(Math.random() * CUSTOMER_TYPES.length)];
+      const order = ['com'];
+
+      const availableMains = FOOD_ITEMS.filter(i => gameState.unlockedDishes[i.id] && i.id !== 'com' && i.id !== 'trada');
+      const dishCount = Math.min(
+        availableMains.length,
+        archetype.minDishes + Math.floor(Math.random() * (archetype.maxDishes - archetype.minDishes + 1))
+      );
+
+      const shuffled = [...availableMains].sort(() => Math.random() - 0.5);
+      for (let i = 0; i < dishCount; i++) {
+        order.push(shuffled[i].id);
+      }
+
+      if (Math.random() < archetype.drinkChance && gameState.unlockedDishes['trada']) {
+        order.push('trada');
+      }
+
+      let maxPatience = diff.patienceBase * archetype.patienceMult;
+      if (gameState.upgrades.umbrella) maxPatience *= 1.15;
+
+      const customer = {
+        uid: nextCustomerUid++,
+        archetype,
+        order,
+        patience: maxPatience,
+        maxPatience,
+        xOffset: (Math.random() - 0.5) * 10
+      };
+
+      gameState.customers.push(customer);
+      if (!gameState.activeCustomerId) {
+        selectCustomer(customer.uid);
+      } else {
+        renderCustomersUI();
+      }
+    }
+
+    function selectCustomer(uid) {
+      gameState.activeCustomerId = uid;
+      if (gameState.upgrades.student_helper && gameState.currentBox.length === 0 && gameState.stocks['com'] > 0) {
+        gameState.stocks['com']--;
+        gameState.currentBox.push('com');
+        renderFoodTrays();
+        renderCurrentBox();
+      }
+      renderCustomersUI();
+    }
+
+    function serveActiveCustomer() {
+      if (!gameState || gameState.paused) return;
+      if (gameState.policeEvent.active) {
+        showFloatingToast('Hãy dọn hàng né trật tự đô thị trước!', '#ef4444');
+        return;
+      }
+      if (gameState.customers.length === 0) {
+        showFloatingToast('Hiện chưa có khách nào đang đợi!', '#f59e0b');
+        return;
+      }
+
+      const target = gameState.customers.find(c => c.uid === gameState.activeCustomerId) || gameState.customers[0];
+      if (!target) return;
+
+      const reqSorted = [...target.order].sort();
+      const boxSorted = [...gameState.currentBox].sort();
+
+      const isMatch = reqSorted.length === boxSorted.length &&
+                      reqSorted.every((val, idx) => val === boxSorted[idx]);
+
+      if (!isMatch) {
+        sfx.serveWrong();
+        showFloatingToast('❌ Sai món rồi! Kiểm tra lại order của khách!', '#ef4444');
+        return;
+      }
+
+      let basePrice = 0;
+      target.order.forEach(id => {
+        const item = FOOD_ITEMS.find(i => i.id === id);
+        if (item) basePrice += item.price;
+      });
+
+      const patienceRatio = target.patience / target.maxPatience;
+      let tip = 0;
+      if (patienceRatio > 0.65) tip += 3000;
+      if (gameState.weather === 'rain') tip += 4000;
+      tip = Math.round(tip * target.archetype.tipMult);
+
+      const totalEarned = basePrice + tip;
+      gameState.money += totalEarned;
+      gameState.reputation = Math.min(100, gameState.reputation + 1.5);
+      gameState.shiftStats.revenue += totalEarned;
+      gameState.shiftStats.served += 1;
+      gameState.totalStats.totalRevenue += totalEarned;
+      gameState.totalStats.totalServed += 1;
+
+      gameState.customers = gameState.customers.filter(c => c.uid !== target.uid);
+      gameState.currentBox = [];
+      gameState.activeCustomerId = gameState.customers.length > 0 ? gameState.customers[0].uid : null;
+
+      if (gameState.activeCustomerId && gameState.upgrades.student_helper && gameState.stocks['com'] > 0) {
+        gameState.stocks['com']--;
+        gameState.currentBox.push('com');
+      }
+
+      sfx.serveSuccess();
+      const tipText = tip > 0 ? ` (+${formatVND(tip)} tip)` : '';
+      showFloatingToast(`+${formatVND(totalEarned)}${tipText}`, '#34d399');
+
+      updateHUD();
+      renderFoodTrays();
+      renderCurrentBox();
+      renderCustomersUI();
+    }
+
+    function renderCustomersUI() {
+      const container = document.getElementById('customers-ui');
+      if (!container || !gameState) return;
+
+      if (gameState.customers.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = gameState.customers.map(c => {
+        const isSelected = c.uid === gameState.activeCustomerId;
+        const pct = Math.max(0, Math.min(100, (c.patience / c.maxPatience) * 100));
+        let barColor = 'bg-emerald-500';
+        if (pct < 50) barColor = 'bg-amber-500';
+        if (pct < 25) barColor = 'bg-red-600';
+
+        const orderTags = c.order.map(id => {
+          const item = FOOD_ITEMS.find(i => i.id === id);
+          const alreadyInBox = isSelected && gameState.currentBox.includes(id);
+          return `
+            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] sm:text-xs font-bold border ${alreadyInBox ? 'bg-emerald-100 border-emerald-500 text-emerald-900 line-through opacity-75' : 'bg-amber-50 border-amber-300 text-stone-900'}">
+              <span>${item.emoji}</span>
+              <span class="hidden sm:inline">${item.name.split(' ')[0]}</span>
+            </span>
+          `;
+        }).join('');
+
+        return `
+          <div onclick="selectCustomer(${c.uid})" class="pointer-events-auto cursor-pointer transition-all duration-150 rounded-2xl p-2 sm:p-2.5 bg-white/95 backdrop-blur-xs shadow-xl border-3 ${isSelected ? 'border-emerald-500 -translate-y-1.5 ring-4 ring-emerald-400/40' : 'border-stone-300 opacity-90 hover:opacity-100'} w-[135px] sm:w-[175px] shrink-0">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-[10px] sm:text-xs font-black text-stone-800 truncate">${c.archetype.title}</span>
+              ${isSelected ? '<span class="text-[9px] font-black bg-emerald-600 text-white px-1.5 rounded-full">ĐANG CHỌN</span>' : ''}
+            </div>
+            <div class="flex flex-wrap gap-1 mb-1.5">
+              ${orderTags}
+            </div>
+            <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+              <div class="${barColor} h-full transition-all duration-100" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- 9. POLICE / URBAN ORDER EVENT ---
+    function triggerPoliceEvent() {
+      gameState.policeEvent.active = true;
+      gameState.policeEvent.timer = gameState.policeEvent.maxTime;
+      sfx.policeSiren();
+      document.getElementById('police-alert-box').classList.remove('hidden');
+    }
+
+    function dodgePolice() {
+      if (!gameState || !gameState.policeEvent.active) return;
+      gameState.policeEvent.active = false;
+      gameState.policeEvent.cooldown = 55;
+      document.getElementById('police-alert-box').classList.add('hidden');
+      sfx.serveSuccess();
+      showFloatingToast('🏃 Né trật tự thành công! Không mất đồng nào!', '#34d399');
+    }
+
+    function failPoliceEvent() {
+      gameState.policeEvent.active = false;
+      gameState.policeEvent.cooldown = 55;
+      document.getElementById('police-alert-box').classList.add('hidden');
+      const fine = gameState.difficulty === 'hard' ? 200000 : 120000;
+      gameState.money = Math.max(0, gameState.money - fine);
+      gameState.reputation = Math.max(10, gameState.reputation - 10);
+      sfx.serveWrong();
+      updateHUD();
+      showFloatingToast(`🚓 Bị phạt lấn chiếm vỉa hè -${formatVND(fine)}!`, '#ef4444');
+    }
+
+    // --- 10. SHIFT TRANSITIONS, DAILY INTEREST, UPGRADE SHOP & VICTORY/DEFEAT ---
+    function endCurrentShift() {
+      gameState.paused = true;
+      gameState.customers = [];
+      gameState.currentBox = [];
+      gameState.activeCustomerId = null;
+      gameState.policeEvent.active = false;
+      document.getElementById('police-alert-box').classList.add('hidden');
+
+      let dailyInterestSummary = null;
+
+      // At End of Day (19:00 after afternoon shift), Loan Shark collects daily interest!
+      if (gameState.shift === 'afternoon' && gameState.debtPrincipal > 0) {
+        const interestDue = getDailyInterestAmount();
+        if (gameState.money >= interestDue) {
+          gameState.money -= interestDue;
+          gameState.totalInterestPaid += interestDue;
+          dailyInterestSummary = {
+            type: 'paid',
+            interestDue,
+            remainingDebt: gameState.debtPrincipal
+          };
+        } else {
+          // Compound interest (lãi mẹ đẻ lãi con)
+          const paidFromCash = gameState.money;
+          const unpaidInterest = interestDue - paidFromCash;
+          gameState.money = 0;
+          gameState.totalInterestPaid += paidFromCash;
+          gameState.debtPrincipal += unpaidInterest;
+          dailyInterestSummary = {
+            type: 'compounded',
+            interestDue,
+            paidFromCash,
+            unpaidInterest,
+            remainingDebt: gameState.debtPrincipal
+          };
+
+          // Check Debt Ceiling Bankruptcy (> 200% initial principal)
+          if (gameState.debtPrincipal > gameState.initialLoan * 2) {
+            saveGame();
+            triggerGameOver(
+              'VỠ NỢ TÍN DỤNG ĐEN!',
+              `Không đủ tiền trả lãi ngày, lãi mẹ đẻ lãi con khiến dư nợ gốc vọt lên ${formatVND(gameState.debtPrincipal)} (vượt 200% khoản vay ban đầu). Anh Bảy Tín Dụng đã xiết gánh cơm của bạn!`
+            );
+            return;
+          }
+        }
+      }
+
+      saveGame();
+      updateHUD();
+      openIntermissionModal(dailyInterestSummary);
+    }
+
+    function openIntermissionModal(dailyInterestSummary = null) {
+      const modal = document.getElementById('intermission-modal');
+      modal.classList.remove('hidden');
+
+      const isMorningEnd = gameState.shift === 'morning';
+      const isSundayEnd = !isMorningEnd && gameState.dayIndex === 6;
+
+      document.getElementById('intermission-subtitle').textContent = isMorningEnd
+        ? `Hết Ca Sáng ${DAYS_OF_WEEK[gameState.dayIndex]} (10:00) • Nghỉ Trưa`
+        : `Hết Ca Chiều ${DAYS_OF_WEEK[gameState.dayIndex]} (19:00) • Đóng Cửa Quán`;
+
+      document.getElementById('intermission-title').textContent = isMorningEnd
+        ? 'Tổng Kết Ca Sáng & Chuẩn Bị Hàng Chiều'
+        : `Tổng Kết Ngày ${DAYS_OF_WEEK[gameState.dayIndex]} (Tuần ${gameState.week})`;
+
+      document.getElementById('shop-money').textContent = formatVND(gameState.money);
+      document.getElementById('shop-debt').textContent = gameState.debtPrincipal > 0
+        ? formatVND(gameState.debtPrincipal)
+        : '0đ (Sạch nợ)';
+
+      // Render Daily Loan Shark Interest Report if End of Day
+      const reportEl = document.getElementById('daily-interest-report');
+      if (dailyInterestSummary) {
+        reportEl.classList.remove('hidden');
+        if (dailyInterestSummary.type === 'paid') {
+          reportEl.className = 'rounded-2xl p-3.5 border-2 border-amber-400 bg-amber-100/90 text-stone-900 flex flex-col sm:flex-row items-center justify-between gap-2';
+          reportEl.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl sm:text-3xl">🦈</span>
+              <div>
+                <div class="font-black text-xs sm:text-sm text-red-900">Anh Bảy Tín Dụng đã thu lãi ngày hôm nay: -${formatVND(dailyInterestSummary.interestDue)}</div>
+                <div class="text-xs text-stone-700">Dư nợ gốc còn lại: <strong>${formatVND(dailyInterestSummary.remainingDebt)}</strong>. Trả bớt gốc để giảm lãi ngày mai!</div>
+              </div>
+            </div>
+          `;
+        } else {
+          reportEl.className = 'rounded-2xl p-3.5 border-2 border-red-600 bg-red-100 text-red-950 flex flex-col sm:flex-row items-center justify-between gap-2';
+          reportEl.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl sm:text-3xl">⚠️🦈</span>
+              <div>
+                <div class="font-black text-xs sm:text-sm text-red-700 uppercase">Cảnh báo: Thiếu tiền trả lãi ngày (${formatVND(dailyInterestSummary.interestDue)})!</div>
+                <div class="text-xs text-red-900">Phần thiếu <strong>+${formatVND(dailyInterestSummary.unpaidInterest)}</strong> đã cộng dồn vào nợ gốc! Tổng nợ gốc mới: <strong>${formatVND(dailyInterestSummary.remainingDebt)}</strong> (Trần vỡ nợ: ${formatVND(gameState.initialLoan * 2)}).</div>
+              </div>
+            </div>
+          `;
+        }
+      } else if (!isMorningEnd && gameState.debtPrincipal === 0) {
+        reportEl.classList.remove('hidden');
+        reportEl.className = 'rounded-2xl p-3 border-2 border-emerald-400 bg-emerald-50 text-emerald-900 text-xs sm:text-sm font-bold flex items-center gap-2';
+        reportEl.innerHTML = `<span>🏆</span><span>Bạn đã sạch nợ 100%! Toàn bộ doanh thu bây giờ là lợi nhuận ròng của riêng bạn!</span>`;
+      } else {
+        reportEl.classList.add('hidden');
+      }
+
+      document.getElementById('stat-revenue').textContent = `+${formatVND(gameState.shiftStats.revenue)}`;
+      document.getElementById('stat-served').textContent = `${gameState.shiftStats.served} khách`;
+      document.getElementById('stat-missed').textContent = `${gameState.shiftStats.missed} khách`;
+      document.getElementById('stat-rent-info').textContent = formatVND(gameState.weeklyRent);
+
+      const nextBtn = document.getElementById('btn-next-shift');
+      if (isMorningEnd) {
+        nextBtn.textContent = '▶ Vào Ca Chiều Ngay (16:00)';
+      } else if (isSundayEnd) {
+        nextBtn.textContent = '🧾 Tổng Kết Tuần & Đóng Tiền Thuê Chỗ';
+      } else {
+        nextBtn.textContent = `▶ Sang ${DAYS_OF_WEEK[gameState.dayIndex + 1]} (06:00 Sáng)`;
+      }
+
+      renderShopItems();
+    }
+
+    function calculateRestockAllCost() {
+      let total = 0;
+      FOOD_ITEMS.forEach(item => {
+        if (gameState.unlockedDishes[item.id]) {
+          const maxS = getMaxStock(item);
+          const missing = maxS - gameState.stocks[item.id];
+          if (missing > 0) {
+            total += Math.ceil((missing / maxS) * item.restockCost);
+          }
+        }
+      });
+      return total;
+    }
+
+    function renderShopItems() {
+      const restockCost = calculateRestockAllCost();
+      const restockBtn = document.getElementById('btn-restock-all');
+      restockBtn.textContent = restockCost > 0
+        ? `Nhập đầy tất cả (-${formatVND(restockCost)})`
+        : '✅ Tất cả khay đã đầy';
+      restockBtn.disabled = restockCost === 0;
+
+      const list = document.getElementById('upgrades-list');
+      list.innerHTML = UPGRADES_CATALOG.map(upg => {
+        const owned = upg.type === 'dish'
+          ? gameState.unlockedDishes[upg.dishId]
+          : gameState.upgrades[upg.id];
+
+        const canAfford = gameState.money >= upg.cost;
+
+        return `
+          <div class="rounded-2xl p-3 border-2 ${owned ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-stone-200'} flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-xs sm:text-sm text-stone-900">${upg.title}</span>
+                ${owned ? '<span class="text-[10px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full">ĐÃ CÓ</span>' : ''}
+              </div>
+              <p class="text-[11px] sm:text-xs text-stone-600 mt-1">${upg.desc}</p>
+            </div>
+            ${owned ? '' : `
+              <button onclick="buyUpgrade('${upg.id}')" ${canAfford ? '' : 'disabled'} class="w-full py-2 rounded-xl font-extrabold text-xs transition cursor-pointer ${canAfford ? 'bg-amber-500 hover:bg-amber-400 text-stone-950 shadow-xs' : 'bg-stone-200 text-stone-400 cursor-not-allowed'}">
+                Mua nâng cấp • ${formatVND(upg.cost)}
+              </button>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function restockAllTrays() {
+      const cost = calculateRestockAllCost();
+      if (cost <= 0) return;
+      if (gameState.money < cost) {
+        sfx.serveWrong();
+        showFloatingToast('Không đủ tiền nhập đầy tất cả!', '#ef4444');
+        return;
+      }
+      gameState.money -= cost;
+      FOOD_ITEMS.forEach(item => {
+        if (gameState.unlockedDishes[item.id]) {
+          gameState.stocks[item.id] = getMaxStock(item);
+          gameState.cooking[item.id] = 0;
+        }
+      });
+      sfx.upgrade();
+      document.getElementById('shop-money').textContent = formatVND(gameState.money);
+      renderShopItems();
+      updateHUD();
+    }
+
+    function buyUpgrade(upgId) {
+      const upg = UPGRADES_CATALOG.find(u => u.id === upgId);
+      if (!upg || gameState.money < upg.cost) return;
+
+      gameState.money -= upg.cost;
+      if (upg.type === 'dish') {
+        gameState.unlockedDishes[upg.dishId] = true;
+        const dish = FOOD_ITEMS.find(i => i.id === upg.dishId);
+        gameState.stocks[upg.dishId] = getMaxStock(dish);
+      } else {
+        gameState.upgrades[upg.id] = true;
+        if (upg.id === 'fast_cooker') {
+          FOOD_ITEMS.forEach(i => {
+            if (gameState.unlockedDishes[i.id]) gameState.stocks[i.id] += 4;
+          });
+        }
+      }
+
+      sfx.upgrade();
+      document.getElementById('shop-money').textContent = formatVND(gameState.money);
+      renderShopItems();
+      updateHUD();
+    }
+
+    function proceedFromIntermission() {
+      document.getElementById('intermission-modal').classList.add('hidden');
+      gameState.shiftStats = { revenue: 0, served: 0, missed: 0 };
+
+      if (gameState.shift === 'morning') {
+        gameState.shift = 'afternoon';
+        gameState.gameMinutes = 960;
+        rollWeather();
+        gameState.paused = false;
+        lastTimestamp = performance.now();
+        renderFoodTrays();
+        renderCurrentBox();
+        renderCustomersUI();
+        updateHUD();
+        saveGame();
+      } else {
+        if (gameState.dayIndex === 6) {
+          openRentModal();
+        } else {
+          gameState.dayIndex += 1;
+          gameState.totalStats.daysPlayed += 1;
+          gameState.shift = 'morning';
+          gameState.gameMinutes = 360;
+          rollWeather();
+          gameState.paused = false;
+          lastTimestamp = performance.now();
+          renderFoodTrays();
+          renderCurrentBox();
+          renderCustomersUI();
+          updateHUD();
+          saveGame();
+        }
+      }
+    }
+
+    function openRentModal() {
+      const modal = document.getElementById('rent-modal');
+      modal.classList.remove('hidden');
+
+      const remaining = gameState.money - gameState.weeklyRent;
+      const canPay = remaining >= 0;
+
+      document.getElementById('rent-week-num').textContent = gameState.week;
+      document.getElementById('rent-current-money').textContent = formatVND(gameState.money);
+      document.getElementById('rent-due-amount').textContent = `-${formatVND(gameState.weeklyRent)}`;
+
+      const remEl = document.getElementById('rent-remaining-money');
+      remEl.textContent = formatVND(remaining);
+      remEl.className = `font-black ${canPay ? 'text-emerald-700' : 'text-red-600'}`;
+
+      const btn = document.getElementById('btn-pay-rent');
+      if (canPay) {
+        btn.textContent = `💸 ĐÓNG ${formatVND(gameState.weeklyRent)} & SANG TUẦN ${gameState.week + 1}`;
+        btn.className = 'w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg cursor-pointer';
+      } else {
+        btn.textContent = '😭 KHÔNG ĐỦ TIỀN ĐÓNG THUÊ CHỖ';
+        btn.className = 'w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-base shadow-lg cursor-pointer';
+      }
+    }
+
+    function handleRentPayment() {
+      document.getElementById('rent-modal').classList.add('hidden');
+      if (gameState.money < gameState.weeklyRent) {
+        triggerGameOver(
+          'MẤT CHỖ BÁN HÀNG!',
+          `Bạn chỉ có ${formatVND(gameState.money)}, không đủ ${formatVND(gameState.weeklyRent)} để đóng phí thuê vỉa hè cổng ĐH Thăng Long cuối Chủ Nhật.`
+        );
+        return;
+      }
+
+      gameState.money -= gameState.weeklyRent;
+      gameState.week += 1;
+      gameState.weeklyRent += DIFFICULTIES[gameState.difficulty].rentGrowth;
+      gameState.dayIndex = 0;
+      gameState.totalStats.daysPlayed += 1;
+      gameState.shift = 'morning';
+      gameState.gameMinutes = 360;
+      rollWeather();
+      gameState.paused = false;
+      lastTimestamp = performance.now();
+
+      sfx.upgrade();
+      renderFoodTrays();
+      renderCurrentBox();
+      renderCustomersUI();
+      updateHUD();
+      saveGame();
+      showFloatingToast(`🎉 Đã đóng tiền thuê chỗ! Chào mừng Tuần ${gameState.week}!`, '#34d399');
+    }
+
+    function triggerGameOver(title = 'Phá Sản / Mất Chỗ Bán!', reason = 'Bạn không đủ tiền đóng phí thuê vỉa hè cổng ĐH Thăng Long.') {
+      localStorage.removeItem(SAVE_KEY);
+      document.getElementById('intermission-modal').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.remove('hidden');
+      document.getElementById('gameover-title').textContent = title;
+      document.getElementById('gameover-reason').textContent = reason;
+      document.getElementById('go-days').textContent = `Tuần ${gameState.week} • ${DAYS_OF_WEEK[gameState.dayIndex]}`;
+      document.getElementById('go-debt').textContent = formatVND(gameState.debtPrincipal);
+      document.getElementById('go-customers').textContent = `${gameState.totalStats.totalServed} khách`;
+      document.getElementById('go-revenue').textContent = formatVND(gameState.totalStats.totalRevenue);
+    }
+
+    // --- VICTORY SCREEN & FIREWORKS ---
+    function triggerVictoryScreen() {
+      gameState.paused = true;
+      sfx.victoryFanfare();
+      spawnFireworksBurst();
+
+      const days = gameState.totalStats.daysPlayed;
+      let rank = '🌟 Chủ Quán Tài Ba Cổng Thăng Long';
+      if (gameState.difficulty === 'hard' && days <= 7) rank = '👑 Huyền Thoại Khởi Nghiệp Nghiêm Xuân Yêm';
+      else if (days <= 5) rank = '⚡ Thần Tốc Trả Nợ Cổng TLU';
+
+      document.getElementById('vic-rank').textContent = rank;
+      document.getElementById('vic-days').textContent = `${days} ngày (Tuần ${gameState.week} • ${DAYS_OF_WEEK[gameState.dayIndex]})`;
+      document.getElementById('vic-principal').textContent = formatVND(gameState.initialLoan);
+      document.getElementById('vic-interest').textContent = formatVND(gameState.totalInterestPaid);
+      document.getElementById('vic-served').textContent = `${gameState.totalStats.totalServed} suất`;
+      document.getElementById('vic-cash').textContent = formatVND(gameState.money);
+
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    function continueEndlessMode() {
+      document.getElementById('victory-modal').classList.add('hidden');
+      gameState.endlessMode = true;
+      // Only unpause if intermission modal is not currently open
+      if (document.getElementById('intermission-modal').classList.contains('hidden')) {
+        gameState.paused = false;
+        lastTimestamp = performance.now();
+      }
+      saveGame();
+      showFloatingToast('♾️ Chế độ Vô Tận: Làm giàu không giới hạn!', '#fbbf24');
+    }
+
+    function spawnFireworksBurst() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const w = wrapper ? wrapper.clientWidth : 800;
+      const h = wrapper ? wrapper.clientHeight : 300;
+      const colors = ['#facc15', '#ef4444', '#34d399', '#38bdf8', '#f472b6', '#a855f7'];
+      for (let b = 0; b < 7; b++) {
+        const cx = w * (0.15 + Math.random() * 0.7);
+        const cy = h * (0.15 + Math.random() * 0.45);
+        const color = colors[b % colors.length];
+        for (let p = 0; p < 26; p++) {
+          const angle = (Math.PI * 2 * p) / 26;
+          const speed = 50 + Math.random() * 110;
+          fireworks.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1.4 + Math.random() * 0.5,
+            color
+          });
+        }
+      }
+    }
+
+    function resetAndToMenu() {
+      document.getElementById('gameover-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('hud-bar').classList.add('hidden');
+      document.getElementById('game-container').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      initStartScreen();
+    }
+
+    function rollWeather() {
+      if (gameState.difficulty === 'easy') {
+        gameState.weather = 'sunny';
+      } else {
+        gameState.weather = Math.random() < 0.28 ? 'rain' : 'sunny';
+      }
+    }
+
+    // --- 11. MAIN SIMULATION UPDATE LOOP ---
+    function updateSimulation(dt) {
+      if (!gameState || gameState.paused) return;
+
+      const effectiveDt = dt * gameState.speed;
+
+      // 1. Advance in-game clock (1 real sec at 1x = 1 in-game minute => 7 game hours = 420 real sec = 7 mins)
+      gameState.gameMinutes += effectiveDt;
+
+      // Check shift end
+      if (gameState.shift === 'morning' && gameState.gameMinutes >= 600) {
+        gameState.gameMinutes = 600;
+        updateHUD();
+        endCurrentShift();
+        return;
+      }
+      if (gameState.shift === 'afternoon' && gameState.gameMinutes >= 1140) {
+        gameState.gameMinutes = 1140;
+        updateHUD();
+        endCurrentShift();
+        return;
+      }
+
+      // Check Rush Hour
+      const m = gameState.gameMinutes;
+      const isRush = (m >= 420 && m <= 495) || (m >= 1020 && m <= 1095);
+      gameState.rushHour = isRush;
+
+      // Update Event Banner
+      const banner = document.getElementById('event-banner');
+      if (gameState.weather === 'rain') {
+        banner.classList.remove('hidden');
+        document.getElementById('event-icon').textContent = '🌧️';
+        document.getElementById('event-text').textContent = gameState.upgrades.umbrella
+          ? 'Trời mưa rào (Có ô che • Khách tip thêm +4.000đ!)'
+          : 'Trời mưa rào! Khách vắng hơn nhưng ai mua đều tip +4.000đ';
+      } else if (isRush) {
+        banner.classList.remove('hidden');
+        document.getElementById('event-icon').textContent = '🔥';
+        document.getElementById('event-text').textContent = 'GIỜ CAO ĐIỂM ĐH THĂNG LONG! Sinh viên ùn ùn kéo tới!';
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // 2. Cooking Timers
+      let traysNeedRender = false;
+      FOOD_ITEMS.forEach(item => {
+        if (gameState.cooking[item.id] > 0) {
+          gameState.cooking[item.id] -= effectiveDt;
+          if (gameState.cooking[item.id] <= 0) {
+            gameState.cooking[item.id] = 0;
+            gameState.stocks[item.id] = getMaxStock(item);
+            sfx.cookDone();
+            showFloatingToast(`✅ Đã nấu xong ${item.name}!`, '#34d399');
+          }
+          traysNeedRender = true;
+        }
+      });
+      if (traysNeedRender) renderFoodTrays();
+
+      // 3. Police Event Check
+      const diff = DIFFICULTIES[gameState.difficulty];
+      if (gameState.policeEvent.active) {
+        gameState.policeEvent.timer -= dt;
+        const pct = Math.max(0, (gameState.policeEvent.timer / gameState.policeEvent.maxTime) * 100);
+        document.getElementById('police-timer-bar').style.width = `${pct}%`;
+        if (gameState.policeEvent.timer <= 0) {
+          failPoliceEvent();
+        }
+      } else {
+        gameState.policeEvent.cooldown -= effectiveDt;
+        if (gameState.policeEvent.cooldown <= 0) {
+          gameState.policeEvent.cooldown = 50;
+          if (Math.random() < diff.policeChance) {
+            triggerPoliceEvent();
+          }
+        }
+      }
+
+      // 4. Customer Spawning
+      let spawnRate = diff.spawnInterval;
+      if (isRush) spawnRate *= 0.62;
+      if (gameState.weather === 'rain' && !gameState.upgrades.umbrella) spawnRate *= 1.35;
+
+      gameState.spawnTimer -= effectiveDt;
+      if (gameState.spawnTimer <= 0) {
+        spawnCustomer();
+        gameState.spawnTimer = spawnRate * (0.8 + Math.random() * 0.4);
+      }
+
+      // 5. Customer Patience Decay
+      if (gameState.customers.length > 0) {
+        let leftCount = 0;
+        gameState.customers.forEach(c => {
+          c.patience -= effectiveDt;
+        });
+        const remaining = [];
+        gameState.customers.forEach(c => {
+          if (c.patience <= 0) {
+            leftCount++;
+            gameState.shiftStats.missed += 1;
+            gameState.reputation = Math.max(0, gameState.reputation - 4);
+            if (gameState.activeCustomerId === c.uid) gameState.activeCustomerId = null;
+          } else {
+            remaining.push(c);
+          }
+        });
+        if (leftCount > 0) {
+          gameState.customers = remaining;
+          if (!gameState.activeCustomerId && gameState.customers.length > 0) {
+            gameState.activeCustomerId = gameState.customers[0].uid;
+          }
+          sfx.serveWrong();
+          showFloatingToast('😠 Khách đợi lâu quá nên bỏ đi mất rồi!', '#f87171');
+        }
+        renderCustomersUI();
+      }
+
+      updateHUD();
+    }
+
+    // --- 12. 2D CANVAS ARTWORK (TLU GATE, LOGO, FOOD CART & SPEECH BUBBLES) ---
+    const canvas = document.getElementById('sceneCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      if (!wrapper || !canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = wrapper.clientWidth * dpr;
+      canvas.height = wrapper.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function initAmbientEntities() {
+      ambientPassers = [];
+      for (let i = 0; i < 6; i++) {
+        const isLoanShark = i === 0; // Anh Bảy Tín Dụng strolling occasionally
+        ambientPassers.push({
+          x: Math.random() * 1000,
+          speed: (20 + Math.random() * 24) * (Math.random() < 0.5 ? 1 : -1),
+          color: isLoanShark ? '#18181b' : ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'][i % 5],
+          phase: Math.random() * Math.PI * 2,
+          isLoanShark,
+          quote: '',
+          quoteTimer: 2 + Math.random() * 6
+        });
+      }
+      vehicles = [
+        { x: 100, speed: 135, color: '#dc2626' },
+        { x: 650, speed: -155, color: '#2563eb' }
+      ];
+      rainDrops = [];
+      for (let i = 0; i < 70; i++) {
+        rainDrops.push({ x: Math.random() * 1400, y: Math.random() * 500, len: 10 + Math.random() * 10 });
+      }
+    }
+
+    // Draw TLU Emblem Badge on Canvas
+    function drawTLULogo(cx, cy, r) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Torch flame
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.12, r * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.1, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawSpeechBubble(x, y, text, isDark = false) {
+      ctx.save();
+      ctx.font = '600 10px "Be Vietnam Pro", sans-serif';
+      const metrics = ctx.measureText(text);
+      const padX = 8;
+      const boxW = Math.min(230, metrics.width + padX * 2);
+      const boxH = 22;
+      const bx = x - boxW / 2;
+      const by = y - boxH;
+
+      ctx.fillStyle = isDark ? 'rgba(24, 24, 27, 0.92)' : 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeStyle = isDark ? '#f87171' : '#d97706';
+      ctx.lineWidth = 1.2;
+
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pointer triangle
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y);
+      ctx.lineTo(x + 4, y);
+      ctx.lineTo(x, y + 5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = isDark ? '#fecaca' : '#1c1917';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, by + boxH / 2, boxW - 10);
+      ctx.restore();
+    }
+
+    function drawScene(dt) {
+      const wrapper = document.getElementById('canvas-wrapper');
+      if (!wrapper || !gameState) return;
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+      if (gameState.weather === 'rain') {
+        skyGrad.addColorStop(0, '#475569');
+        skyGrad.addColorStop(1, '#94a3b8');
+      } else if (gameState.shift === 'morning') {
+        skyGrad.addColorStop(0, '#38bdf8');
+        skyGrad.addColorStop(1, '#bae6fd');
+      } else {
+        skyGrad.addColorStop(0, '#f97316');
+        skyGrad.addColorStop(0.5, '#fbbf24');
+        skyGrad.addColorStop(1, '#fef08a');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      if (gameState.weather !== 'rain') {
+        ctx.fillStyle = gameState.shift === 'morning' ? 'rgba(255,255,220,0.85)' : 'rgba(255,237,213,0.9)';
+        ctx.beginPath();
+        ctx.arc(w * 0.86, h * 0.17, Math.min(w, h) * 0.075, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Campus Trees
+      const sidewalkY = h * 0.65;
+      ctx.fillStyle = '#15803d';
+      for (let tx = 40; tx < w; tx += 150) {
+        ctx.beginPath();
+        ctx.arc(tx, sidewalkY - 35, 34, 0, Math.PI * 2);
+        ctx.arc(tx + 25, sidewalkY - 42, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // === THANG LONG UNIVERSITY GATE ===
+      const gateW = Math.min(w * 0.74, 560);
+      const gateX = (w - gateW) / 2;
+      const gateTopY = Math.max(12, h * 0.07);
+      const pillarW = Math.max(24, gateW * 0.075);
+
+      // Campus Building
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(gateX + pillarW, gateTopY + 34, gateW - pillarW * 2, sidewalkY - (gateTopY + 34));
+      ctx.fillStyle = '#0284c7';
+      const cols = 6;
+      const winAreaW = gateW - pillarW * 2 - 20;
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < cols; c++) {
+          const wx = gateX + pillarW + 14 + c * (winAreaW / cols);
+          const wy = gateTopY + 46 + r * 26;
+          if (wy + 16 < sidewalkY - 10) {
+            ctx.fillRect(wx, wy, (winAreaW / cols) - 10, 15);
+          }
+        }
+      }
+
+      // Red TLU Pillars
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(gateX, gateTopY + 12, pillarW, sidewalkY - (gateTopY + 12));
+      ctx.fillRect(gateX + gateW - pillarW, gateTopY + 12, pillarW, sidewalkY - (gateTopY + 12));
+
+      // Top Gate Signboard
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.roundRect(gateX - 10, gateTopY, gateW + 20, 34, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Draw TLU Logos on both ends of the gate sign
+      drawTLULogo(gateX + 12, gateTopY + 17, 13);
+      drawTLULogo(gateX + gateW - 12, gateTopY + 17, 13);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = `900 ${Math.max(11, Math.min(17, gateW * 0.033))}px "Be Vietnam Pro", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ĐẠI HỌC THĂNG LONG • THANG LONG UNIVERSITY', w / 2, gateTopY + 17);
+
+      // Street (Đường Nghiêm Xuân Yêm)
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, sidewalkY, w, h - sidewalkY);
+
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([18, 14]);
+      ctx.beginPath();
+      ctx.moveTo(0, sidewalkY + (h - sidewalkY) * 0.32);
+      ctx.lineTo(w, sidewalkY + (h - sidewalkY) * 0.32);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Sidewalk pavement
+      const pavementY = sidewalkY + (h - sidewalkY) * 0.46;
+      ctx.fillStyle = '#d6d3d1';
+      ctx.fillRect(0, pavementY, w, h - pavementY);
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(0, pavementY, w, 5);
+
+      // Ambient Motorbikes
+      vehicles.forEach(v => {
+        if (!gameState.paused) v.x += v.speed * dt * gameState.speed;
+        if (v.x > w + 80) v.x = -80;
+        if (v.x < -80) v.x = w + 80;
+
+        const vy = sidewalkY + 11;
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.roundRect(v.x, vy, 34, 14, 5);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath();
+        ctx.arc(v.x + 7, vy + 15, 5, 0, Math.PI * 2);
+        ctx.arc(v.x + 27, vy + 15, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(v.x + 17, vy - 5, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Sidewalk Food Cart Signboard with TLU Logo (Left corner of sidewalk)
+      const cartX = Math.max(12, w * 0.04);
+      const cartY = pavementY - 12;
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.roundRect(cartX, cartY, 108, 34, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      drawTLULogo(cartX + 16, cartY + 17, 11);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 9px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('CƠM SV TLU', cartX + 31, cartY + 13);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '700 8px "Be Vietnam Pro", sans-serif';
+      ctx.fillText('Ngon • Bổ • Rẻ', cartX + 31, cartY + 24);
+
+      // Umbrella if upgraded
+      if (gameState.upgrades.umbrella) {
+        const ux = cartX + 54;
+        const uy = cartY - 38;
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(ux, uy);
+        ctx.lineTo(ux, cartY + 28);
+        ctx.stroke();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(ux, uy, 46, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(ux, uy, 22, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // Update & Draw Passing Students & Anh Bảy Tín Dụng with Speech Bubbles
+      ambientPassers.forEach(p => {
+        if (p.isLoanShark && gameState.debtPrincipal <= 0) return; // Anh Bảy stops coming once debt is 0!
+
+        if (!gameState.paused) {
+          p.x += p.speed * dt * gameState.speed;
+          p.phase += dt * 8;
+          p.quoteTimer -= dt;
+          if (p.quoteTimer <= 0) {
+            if (p.quote) {
+              p.quote = '';
+              p.quoteTimer = 5 + Math.random() * 7;
+            } else {
+              const pool = p.isLoanShark ? LOAN_SHARK_QUOTES : PASSER_QUOTES;
+              p.quote = pool[Math.floor(Math.random() * pool.length)];
+              p.quoteTimer = 4.2;
+            }
+          }
+        }
+        if (p.x > w + 50) p.x = -50;
+        if (p.x < -50) p.x = w + 50;
+
+        const py = pavementY + 6 + Math.sin(p.phase) * 1.5;
+        drawPersonSprite(p.x, py, p.color, '#1c1917', p.isLoanShark ? 0.85 : 0.72, p.isLoanShark);
+
+        if (p.quote && p.x > 60 && p.x < w - 60) {
+          drawSpeechBubble(p.x, py - 24, p.quote, p.isLoanShark);
+        }
+      });
+
+      // Draw Queued Customers
+      const count = gameState.customers.length;
+      if (count > 0) {
+        const spacing = Math.min(185, (w - 40) / count);
+        const startX = (w - spacing * (count - 1)) / 2;
+        gameState.customers.forEach((c, idx) => {
+          const cx = startX + idx * spacing + c.xOffset;
+          const cy = pavementY + 15;
+          const isSelected = c.uid === gameState.activeCustomerId;
+          if (isSelected) {
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + 22, 26, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          drawPersonSprite(cx, cy, c.archetype.shirt, c.archetype.hair, 1.05, false);
+        });
+      }
+
+      // Rain effect
+      if (gameState.weather === 'rain') {
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+        ctx.lineWidth = 1.5;
+        rainDrops.forEach(r => {
+          if (!gameState.paused) {
+            r.y += 420 * dt;
+            r.x -= 90 * dt;
+            if (r.y > h) { r.y = -15; r.x = Math.random() * (w + 100); }
+          }
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - 4, r.y + r.len);
+          ctx.stroke();
+        });
+      }
+
+      // Victory Fireworks Particles
+      if (fireworks.length > 0) {
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const f = fireworks[i];
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.vy += 90 * dt;
+          f.life -= dt;
+          if (f.life <= 0) {
+            fireworks.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = f.color;
+          ctx.globalAlpha = Math.min(1, f.life);
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    function drawPersonSprite(x, y, shirtColor, hairColor, scale = 1, hasSunglasses = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath();
+      ctx.ellipse(0, 22, 13, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = shirtColor;
+      ctx.beginPath();
+      ctx.roundRect(-11, -4, 22, 24, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(0, -14, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = hairColor;
+      ctx.beginPath();
+      ctx.arc(0, -16, 10.5, Math.PI, 0);
+      ctx.fill();
+
+      if (hasSunglasses) {
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(-7, -15, 6, 3.5);
+        ctx.fillRect(1, -15, 6, 3.5);
+        ctx.fillRect(-1, -14, 2, 1.5);
+      } else {
+        ctx.fillStyle = '#1c1917';
+        ctx.beginPath();
+        ctx.arc(-3.5, -13, 1.4, 0, Math.PI * 2);
+        ctx.arc(3.5, -13, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // --- 13. MAIN ANIMATION LOOP ---
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      drawScene(dt);
+
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initStartScreen();
+    });
+  </script>
+</body>
+</html>
